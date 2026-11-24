@@ -160,6 +160,15 @@ test('Send merges its mapped options into the request', async () => {
 	);
 });
 
+test('Send adds open_url_on_tap only when Open URL on Tap is on', async () => {
+	const send = operation('notification', 'send');
+	const bodyWith = async (additionalFields) => (await requestFor(send, { additionalFields })).body;
+
+	assert.deepEqual(await bodyWith({ openUrlOnTap: true }), { ...source, open_url_on_tap: true });
+	assert.deepEqual(await bodyWith({ openUrlOnTap: false }), source);
+	assert.deepEqual(await bodyWith({}), source);
+});
+
 test('Create merges a recurring schedule and the options into the request', async () => {
 	assert.deepEqual(
 		await requestFor(operation('scheduledNotification', 'create'), {

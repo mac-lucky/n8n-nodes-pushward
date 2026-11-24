@@ -127,6 +127,8 @@ export function notificationOptions(
 			actions: mapActions(actions.button as IDataObject[] | undefined),
 			...mapAcknowledge(acknowledge.settings as IDataObject | undefined),
 			snooze: parseSnooze(additionalFields.snooze),
+			// false is the API default, so leaving it off keeps the body of older workflows
+			open_url_on_tap: toBoolean(additionalFields.openUrlOnTap, 'Open URL on Tap') || undefined,
 			metadata: mapMetadata(nested('metadata', 'pair') as IDataObject[] | undefined),
 			media: mapMedia(nested('media', 'file') as IDataObject | undefined),
 			target: mapTarget(nested('target', 'recipients') as IDataObject | undefined),

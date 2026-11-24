@@ -48,6 +48,7 @@ Under Additional Fields:
 - Encrypt: see below.
 - Idempotency Key: see Retry On Fail.
 - Media attaches an image, video or audio file by URL. Icon URL sets the sender avatar. Metadata stores key and value pairs with the notification.
+- Open URL on Tap: a plain tap opens the URL instead of the notification, if the device trusts that link. Other links still open the notification first. Needs a URL; app versions without it open the notification as before.
 - Organization Target narrows who receives it, for organization keys.
 - Send Push: turn it off to keep the notification in the inbox only.
 - Snooze: comma-separated minutes offered as snooze choices.

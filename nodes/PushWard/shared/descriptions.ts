@@ -422,6 +422,14 @@ export function notificationFields(show: IDisplayOptions['show']): INodeProperti
 						},
 					],
 				},
+				{
+					displayName: 'Open URL on Tap',
+					name: 'openUrlOnTap',
+					type: 'boolean',
+					default: false,
+					description:
+						'Whether a plain tap opens the URL instead of the notification when the device trusts the link. Needs a URL.',
+				},
 				targetField,
 				{
 					displayName: 'Send Push',

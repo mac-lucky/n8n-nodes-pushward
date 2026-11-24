@@ -161,6 +161,15 @@ test('notification options reach their wire keys', () => {
 	);
 });
 
+test('Open URL on Tap takes a boolean or its text from an expression', () => {
+	const body = (openUrlOnTap) => notificationOptions({ openUrlOnTap }, {}, {}).body;
+
+	assert.deepEqual(body('true'), { open_url_on_tap: true });
+	assert.deepEqual(body('false'), {});
+	assert.deepEqual(body(''), {});
+	assert.throws(() => body('yes'), /Open URL on Tap takes true or false, got "yes"/);
+});
+
 test('a one-time schedule produces send_at and no recurrence', () => {
 	assert.deepEqual(
 		mapSchedule({ scheduleType: 'oneTime', sendAt: '2026-11-20T18:00:00Z' }, 'UTC').body,
