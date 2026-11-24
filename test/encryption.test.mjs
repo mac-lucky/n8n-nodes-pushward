@@ -217,3 +217,18 @@ test('the credential field is optional and masked', () => {
 	});
 	assert.equal(credentialTest.request.url, '/auth/me');
 });
+
+test('sealing refuses Open URL on Tap without a URL and keeps it plaintext with one', () => {
+	assert.throws(
+		() => sealNotificationBody(keyHex, { title: 'T', body: 'B', open_url_on_tap: true }),
+		/Open URL on Tap needs a URL/,
+	);
+	const sealed = sealNotificationBody(keyHex, {
+		title: 'T',
+		body: 'B',
+		url: 'https://example.com',
+		open_url_on_tap: true,
+	});
+	assert.equal(sealed.open_url_on_tap, true);
+	assert.equal(sealed.url, undefined);
+});

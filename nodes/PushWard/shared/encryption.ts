@@ -30,6 +30,8 @@ export function sealNotificationBody(
 ): IDataObject {
 	// Once sealed the server cannot refuse a blank one, and the app will not open it.
 	if (!title || !body) throw new Error('Encrypting a notification needs a Title and a Body');
+	// Same reason: sealed, the server cannot see that the link is missing.
+	if (rest.open_url_on_tap === true && !url) throw new Error('Open URL on Tap needs a URL');
 
 	const json = JSON.stringify({ title, subtitle, body, url });
 	const padded = json + ' '.repeat((64 - (Buffer.byteLength(json) % 64)) % 64);
