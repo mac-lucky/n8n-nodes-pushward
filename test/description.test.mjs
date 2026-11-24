@@ -181,13 +181,14 @@ test('Create merges a recurring schedule and the options into the request', asyn
 				until: '2026-12-31T00:00:00Z',
 			},
 			acknowledge: { settings: { repeatSeconds: 60, callbackUrl: 'https://example.com/ack' } },
-			additionalFields: { idempotencyKey: 'run-1' },
+			additionalFields: { idempotencyKey: 'run-1', openUrlOnTap: true },
 		}),
 		{
 			body: {
 				...source,
 				acknowledge: { repeat_seconds: 60 },
 				callback_url: 'https://example.com/ack',
+				open_url_on_tap: true,
 				send_at: '2026-12-01T00:00:00.000Z',
 				recurrence: {
 					cron: '@daily',
