@@ -157,6 +157,6 @@ For a quiet maintenance window, put a PushWard node named Mute in front of the j
 - Mode: Silent
 - Additional Fields > Until: `{{ $now.plus({ hours: 2 }) }}`, in case the job dies halfway
 
-Alerts during the job land in the app without waking anyone, and critical alerts still ring. Finish with Mute > Delete and Mute ID `{{ $('Mute').item.json.id }}` to end it as soon as the job is done.
+Alerts during the job land in the app without waking anyone, and critical alerts still ring. Finish with Mute > Delete and Mute ID `{{ $('Mute').item.json.id }}`, with Execute Once on in its settings (a job that outputs several items would otherwise send one Delete per item), to end it as soon as the job is done.
 
 Create replaces a `*` mute for both that the account already has without a schedule, so if someone paused everything in the app, the workflow takes over that pause, shortens it to two hours and the Delete ends it.
