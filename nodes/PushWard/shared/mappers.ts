@@ -382,3 +382,39 @@ export function mapSchedule(schedule: IDataObject, zone: string): Mapped {
 		}),
 	};
 }
+
+function toMinutes(value: unknown, label: string): number {
+	const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(text(value)?.trim() ?? '');
+	if (!match) {
+		throw new Error(`Schedule ${label} takes a 24-hour time as HH:MM, got "${text(value) ?? ''}"`);
+	}
+	return Number(match[1]) * 60 + Number(match[2]);
+}
+
+// A window must be filled in once added: a half-read one would mute all day instead.
+export function mapMuteSchedule(window: IDataObject | undefined, zone: string) {
+	if (!window) return undefined;
+	const start = toMinutes(window.startTime, 'Start Time');
+	const end = toMinutes(window.endTime, 'End Time');
+	if (start === end) {
+		throw new Error(
+			`Schedule Start Time and End Time are both ${text(window.startTime)?.trim()}, a window needs two different times`,
+		);
+	}
+	return { start_minute: start, end_minute: end, time_zone: text(window.timeZone)?.trim() || zone };
+}
+
+export function mapMuteCreate(mute: IDataObject, zone: string): IDataObject {
+	const additional = (mute.additionalFields ?? {}) as IDataObject;
+	return compact({
+		target: text(mute.target),
+		applies_to: text(mute.appliesTo),
+		mode: text(mute.mode),
+		label: text(additional.label),
+		until: toRfc3339(additional.until, zone),
+		schedule: mapMuteSchedule(
+			(mute.schedule as IDataObject | undefined)?.window as IDataObject | undefined,
+			zone,
+		),
+	});
+}

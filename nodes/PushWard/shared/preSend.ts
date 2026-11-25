@@ -17,6 +17,7 @@ import {
 	mapActivityEnd,
 	mapActivityPatch,
 	mapContent,
+	mapMuteCreate,
 	mapSchedule,
 	mapWidgetCreate,
 	mapWidgetPatch,
@@ -152,6 +153,19 @@ export const applyActivityUpdate = mergeInto((context) => ({
 
 export const applyActivityEnd = mergeInto((context) => ({
 	body: mapActivityEnd(additionalFields(context)),
+}));
+
+export const applyMuteCreate = mergeInto((context) => ({
+	body: mapMuteCreate(
+		{
+			target: context.getNodeParameter('target', ''),
+			appliesTo: context.getNodeParameter('appliesTo', 'both'),
+			mode: context.getNodeParameter('mode', 'silent'),
+			schedule: context.getNodeParameter('schedule', {}),
+			additionalFields: additionalFields(context),
+		} as IDataObject,
+		context.getTimezone(),
+	),
 }));
 
 export const applyWidgetCreate = mergeInto((context) => ({

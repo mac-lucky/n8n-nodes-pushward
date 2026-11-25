@@ -2,6 +2,7 @@ import { NodeConnectionTypes, type INodeType, type INodeTypeDescription } from '
 import { accountDescription } from './resources/account';
 import { activityDescription } from './resources/activity';
 import { emailDescription } from './resources/email';
+import { muteDescription } from './resources/mute';
 import { notificationDescription } from './resources/notification';
 import { scheduledNotificationDescription } from './resources/scheduledNotification';
 import { widgetDescription } from './resources/widget';
@@ -54,6 +55,10 @@ export class PushWard implements INodeType {
 						value: 'activity',
 					},
 					{
+						name: 'Mute',
+						value: 'mute',
+					},
+					{
 						name: 'Notification',
 						value: 'notification',
 					},
@@ -74,6 +79,7 @@ export class PushWard implements INodeType {
 			...accountDescription,
 			...activityDescription,
 			...widgetDescription,
+			...muteDescription,
 		],
 	};
 }

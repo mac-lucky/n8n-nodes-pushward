@@ -152,7 +152,7 @@ test('notification stays the default resource', () => {
 	assert.equal(resource.default, 'notification');
 	assert.deepEqual(
 		resource.options.map(({ value }) => value),
-		['account', 'email', 'activity', 'notification', 'scheduledNotification', 'widget'],
+		['account', 'email', 'activity', 'mute', 'notification', 'scheduledNotification', 'widget'],
 	);
 });
 
