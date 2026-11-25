@@ -84,7 +84,7 @@ export const muteDescription: INodeProperties[] = [
 	},
 	{
 		displayName:
-			"The API key needs the Account permission: read for Get Many, manage for Create and Delete. The app's default key doesn't have it, so create one under Settings > Manage Keys.",
+			"The API key needs the Account permission: read for Get Many, manage for Create and Delete. Every key starts without it, the default key included: raise it in the app under Settings > Manage Keys.",
 		name: 'muteNotice',
 		type: 'notice',
 		displayOptions: {

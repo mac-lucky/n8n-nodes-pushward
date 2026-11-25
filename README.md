@@ -101,7 +101,7 @@ Callback URL with n8n's Wait node, when n8n is reachable from the internet over 
 
 Create a PushWard API credential and paste an integration key, the one starting with `hlk_`. Encryption Key is optional, see above.
 
-The app makes a default key when you sign in: it's under Settings > Integration Key, and it has every level below except `account`, which Mute needs. To give n8n less than that, or to add `account`, create one under Settings > Manage Keys with the levels you need. The key is shown once.
+The app makes a default key when you sign in: it's under Settings > Integration Key, and it has every level below except `account`, which Mute needs. Every key starts without `account`: raise it on that key, or create one with the levels you need, under Settings > Manage Keys. The key is shown once.
 
 | Resource | Level on the key |
 |---|---|

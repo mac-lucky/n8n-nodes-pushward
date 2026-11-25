@@ -190,5 +190,5 @@ test('the Account permission notice shows on every mute operation', () => {
 		notice.displayName,
 		/Account permission: read for Get Many, manage for Create and Delete/,
 	);
-	assert.match(notice.displayName, /default key doesn't have it/);
+	assert.match(notice.displayName, /Every key starts without it, the default key included/);
 });
