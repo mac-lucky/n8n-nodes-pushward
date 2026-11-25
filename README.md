@@ -101,7 +101,7 @@ Callback URL with n8n's Wait node, when n8n is reachable from the internet over 
 
 Create a PushWard API credential and paste an integration key, the one starting with `hlk_`. Encryption Key is optional, see above.
 
-The app makes a default key when you sign in: it's under Settings > Integration Key, and it has every level below. To give n8n less than that, create one under Settings > Manage Keys with the levels you need. The key is shown once.
+The app makes a default key when you sign in: it's under Settings > Integration Key, and it has every level below except `account`, which Mute needs. To give n8n less than that, or to add `account`, create one under Settings > Manage Keys with the levels you need. The key is shown once.
 
 | Resource | Level on the key |
 |---|---|
@@ -149,6 +149,8 @@ To hear about a workflow that fails, build an error workflow from Error Trigger 
 - Level: time-sensitive
 - Collapse ID: `failed-{{ $json.workflow.id }}`, so a run that fails again replaces the first alert instead of stacking a second one
 
+The output of Send is the notification the API created. More on levels and grouping in the [PushWard docs](https://pushward.app/docs/notifications).
+
 For a quiet maintenance window, put a PushWard node named Mute in front of the job, on Mute > Create:
 
 - Target: `*`
@@ -157,4 +159,4 @@ For a quiet maintenance window, put a PushWard node named Mute in front of the j
 
 Alerts during the job land in the app without waking anyone, and critical alerts still ring. Finish with Mute > Delete and Mute ID `{{ $('Mute').item.json.id }}` to end it as soon as the job is done.
 
-The output of Send is the notification the API created. More on levels and grouping in the [PushWard docs](https://pushward.app/docs/notifications).
+Create replaces a `*` mute for both that the account already has without a schedule, so if someone paused everything in the app, the workflow takes over that pause, shortens it to two hours and the Delete ends it. Put Mute > Get Many first and skip both steps when it returns a `*` mute without a `schedule`.
