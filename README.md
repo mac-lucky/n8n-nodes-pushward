@@ -73,7 +73,7 @@ Applies To picks notifications, Live Activities or both, which is the default. M
 
 Until ends the mute; leave it out and the mute stays until you delete it. Schedule limits it to a daily window: Start Time and End Time as `HH:MM`, an End Time before the Start Time runs past midnight, and a blank Time Zone means the workflow's. The node refuses a window that starts and ends at the same minute before sending anything.
 
-Running Create again for the same Target and Applies To replaces that mute rather than adding another. A mute with a Schedule and one without are kept apart, so a nightly window and a one-off pause can live side by side. An account holds up to 100. Get Many returns one item per mute, oldest first, without timed ones that already ended. Delete takes the `id` that Create or Get Many returned.
+Running Create again for the same Target and Applies To replaces that mute rather than adding another. A mute with a Schedule and one without are kept apart, so a nightly window and a one-off pause can live side by side. An account holds up to 100. Get Many returns one item per mute, oldest first, without timed ones that already ended. With no mutes it returns no items and the nodes after it don't run, unless Always Output Data is on in its settings. Delete takes the `id` that Create or Get Many returned.
 
 ## Trigger
 
@@ -159,4 +159,4 @@ For a quiet maintenance window, put a PushWard node named Mute in front of the j
 
 Alerts during the job land in the app without waking anyone, and critical alerts still ring. Finish with Mute > Delete and Mute ID `{{ $('Mute').item.json.id }}` to end it as soon as the job is done.
 
-Create replaces a `*` mute for both that the account already has without a schedule, so if someone paused everything in the app, the workflow takes over that pause, shortens it to two hours and the Delete ends it. Put Mute > Get Many first and skip both steps when it returns a `*` mute without a `schedule`.
+Create replaces a `*` mute for both that the account already has without a schedule, so if someone paused everything in the app, the workflow takes over that pause, shortens it to two hours and the Delete ends it.
