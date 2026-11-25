@@ -16,6 +16,7 @@ The package adds two nodes, PushWard and PushWard Trigger.
 - Widget: Create or Replace, Update, Get, Get Many, Delete
 - Email: Send, to a verified recipient of your account
 - Account: Get
+- Mute: Create, Get Many, Delete
 
 Start creates the activity when it doesn't exist yet and sets it ongoing. Pick a template and the fields follow it; Extra Content takes JSON for anything the form doesn't have.
 
@@ -64,6 +65,16 @@ Set Encrypt to off under Additional Fields to send one notification in the clear
 
 With an organization key, every member's device needs the organization's key, and a send gets 422 `notification.encryption_unavailable` if PushWard has encryption turned off for organizations.
 
+## Mutes
+
+A mute quiets one sender on every device of the account. Target is a notification source or an activity slug, matched exactly; what this node sends has the source `n8n`. `*` pauses everything except critical alerts, but a mute on one source silences its critical alerts too.
+
+Applies To picks notifications, Live Activities or both, which is the default. Mode Silent (the default) delivers without sound, banner or screen wake and Off sends no push. Either way the notification still shows up in the app. Muted activities don't start, and the ones already running update without sound.
+
+Until ends the mute; leave it out and the mute stays until you delete it. Schedule limits it to a daily window: Start Time and End Time as `HH:MM`, an End Time before the Start Time runs past midnight, and a blank Time Zone means the workflow's. The node refuses a window that starts and ends at the same minute before sending anything.
+
+Running Create again for the same Target and Applies To replaces that mute rather than adding another. A mute with a Schedule and one without are kept apart, so a nightly window and a one-off pause can live side by side. An account holds up to 100. Get Many returns one item per mute, oldest first, without timed ones that already ended. Delete takes the `id` that Create or Get Many returned.
+
 ## Trigger
 
 PushWard Trigger polls `GET /notifications/answers` and outputs one item per answer, oldest first, so answers that arrive between two polls share one execution. Each item has `notification_id`, `action_id`, `text` for a typed reply, `answered_at`, and `collapse_id` and `thread_id` when the notification had them.
@@ -100,6 +111,7 @@ The app makes a default key when you sign in: it's under Settings > Integration 
 | Widget | `widgets`: `read` for Get and Get Many, `write` for the rest |
 | Email | `emails`: `send` |
 | Account | any key |
+| Mute | `account`: `read` for Get Many, `manage` for Create and Delete |
 
 n8n checks the credential with `GET /auth/me`, so saving it never sends a push. That endpoint accepts every key, which means a key without the right level still tests green and then gets a 403 when the node runs.
 
@@ -136,5 +148,13 @@ To hear about a workflow that fails, build an error workflow from Error Trigger 
 - Body: `{{ $json.execution.error.message }}`
 - Level: time-sensitive
 - Collapse ID: `failed-{{ $json.workflow.id }}`, so a run that fails again replaces the first alert instead of stacking a second one
+
+For a quiet maintenance window, put a PushWard node named Mute in front of the job, on Mute > Create:
+
+- Target: `*`
+- Mode: Silent
+- Additional Fields > Until: `{{ $now.plus({ hours: 2 }) }}`, in case the job dies halfway
+
+Alerts during the job land in the app without waking anyone, and critical alerts still ring. Finish with Mute > Delete and Mute ID `{{ $('Mute').item.json.id }}` to end it as soon as the job is done.
 
 The output of Send is the notification the API created. More on levels and grouping in the [PushWard docs](https://pushward.app/docs/notifications).
