@@ -16,6 +16,12 @@ const activity = (name, values) =>
 const widget = (name, values) =>
 	mapContent(widgetTemplates, name, values, (value) => toRfc3339(value, 'UTC'));
 
+const templatesWith = (templates, key) =>
+	templates
+		.filter(({ fields }) => fields.some((field) => field.key === key))
+		.map(({ value }) => value)
+		.sort();
+
 const operationsOf = (resource) =>
 	description.properties.find(
 		({ name, displayOptions }) =>
@@ -853,14 +859,9 @@ test('Style offers standard, bold and classic on every widget, standard when lef
 });
 
 test('Style by Size is on every widget, Row Density and its sizes only on Stat List', () => {
-	const templatesWith = (key) =>
-		widgetTemplates
-			.filter(({ fields }) => fields.some((field) => field.key === key))
-			.map(({ value }) => value)
-			.sort();
-	assert.deepEqual(templatesWith('style_by_size'), Object.keys(widgetCases).sort());
-	assert.deepEqual(templatesWith('density'), ['stat_list']);
-	assert.deepEqual(templatesWith('density_by_size'), ['stat_list']);
+	assert.deepEqual(templatesWith(widgetTemplates, 'style_by_size'), Object.keys(widgetCases).sort());
+	assert.deepEqual(templatesWith(widgetTemplates, 'density'), ['stat_list']);
+	assert.deepEqual(templatesWith(widgetTemplates, 'density_by_size'), ['stat_list']);
 
 	for (const operationValue of ['create', 'update']) {
 		const shownFor = (displayName) =>
@@ -1145,12 +1146,6 @@ test('option lists the linter sorts stay sorted and text stays ASCII', () => {
 	assert.doesNotMatch(JSON.stringify(description), /[^\x00-\x7F]/);
 });
 
-const templatesWith = (templates, key) =>
-	templates
-		.filter(({ fields }) => fields.some((field) => field.key === key))
-		.map(({ value }) => value)
-		.sort();
-
 const fieldKeys = (name) =>
 	activityTemplates.find(({ value }) => value === name).fields.map(({ key }) => key);
 
@@ -1162,7 +1157,7 @@ test('a code card sends its fields and offers none the server fills', () => {
 			codeEndDate: '2026-11-20T18:00:00Z',
 			codeSensitive: true,
 			codeSubtitle: 'Locker 14',
-			genericState: 'not read for a code card',
+			codeState: 'the server writes the state of a code card',
 		}),
 		{
 			template: 'code',
