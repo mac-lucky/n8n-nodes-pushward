@@ -84,6 +84,7 @@ const activityCases = {
 			],
 		},
 	],
+	code: [{ codeCode: '482 913' }, { code: '482 913' }],
 	countdown: [{}, {}],
 	gauge: [
 		{ gaugeValue: 5, gaugeMinValue: 1, gaugeMaxValue: 10 },
@@ -92,6 +93,11 @@ const activityCases = {
 	generic: [{}, {}],
 	log: [{ logLines: { item: [{ text: 'started', level: '' }] } }, { lines: [{ text: 'started' }] }],
 	media: [{}, {}],
+	// a row left on None and without progress carries neither key
+	queue: [
+		{ queueRows: { item: [{ label: 'ubuntu.iso', status: '', progress: '', value: '' }] } },
+		{ rows: [{ label: 'ubuntu.iso' }] },
+	],
 	steps: [
 		{ stepsTotalSteps: 4, stepsCurrentStep: 1 },
 		{ total_steps: 4, current_step: 1 },
@@ -131,7 +137,7 @@ const widgetCases = {
 	value: [{}, {}],
 };
 
-test('both resources cover all 11 templates and their operations', () => {
+test('both resources cover all their templates and operations', () => {
 	const values = (list) => list.map(({ value }) => value).sort();
 
 	assert.deepEqual(values(activityTemplates), Object.keys(activityCases).sort());
@@ -479,10 +485,12 @@ for (const [template, parameters] of [
 	['approval', { approvalOptions: {} }],
 	['board', {}],
 	['checklist', { checklistItems: { item: [{ id: '', label: '', checked: '' }] } }],
+	['code', { codeCode: '' }],
 	['log', { logLines: { item: [{ text: '', level: '' }] } }],
+	['queue', { queueRows: { item: [{ label: '', status: '', progress: '', value: '' }] } }],
 	['timeline', { timelineValue: { item: [{ name: '', value: 1 }] } }],
 ]) {
-	test(`Start refuses ${template} without its required list and sends nothing`, async () => {
+	test(`Start refuses ${template} without its required content and sends nothing`, async () => {
 		let posts = 0;
 		await assert.rejects(
 			requestFor(
@@ -777,8 +785,10 @@ test('Start and Create require exactly the required fields of the template', () 
 		approval: ['approvalOptions'],
 		board: ['boardTiles'],
 		checklist: ['checklistItems'],
+		code: ['codeCode'],
 		gauge: ['gaugeValue', 'gaugeMinValue', 'gaugeMaxValue'],
 		log: ['logLines'],
+		queue: ['queueRows'],
 		steps: ['stepsTotalSteps', 'stepsCurrentStep'],
 		timeline: ['timelineValue'],
 	});
@@ -1133,4 +1143,253 @@ test('option lists the linter sorts stay sorted and text stays ASCII', () => {
 		);
 	}
 	assert.doesNotMatch(JSON.stringify(description), /[^\x00-\x7F]/);
+});
+
+const templatesWith = (templates, key) =>
+	templates
+		.filter(({ fields }) => fields.some((field) => field.key === key))
+		.map(({ value }) => value)
+		.sort();
+
+const fieldKeys = (name) =>
+	activityTemplates.find(({ value }) => value === name).fields.map(({ key }) => key);
+
+test('a code card sends its fields and offers none the server fills', () => {
+	assert.deepEqual(
+		activity('code', {
+			codeCode: 'A7-K2',
+			codeQr: 'https://example.com/pickup/A7K2',
+			codeEndDate: '2026-11-20T18:00:00Z',
+			codeSensitive: true,
+			codeSubtitle: 'Locker 14',
+			genericState: 'not read for a code card',
+		}),
+		{
+			template: 'code',
+			code: 'A7-K2',
+			qr: 'https://example.com/pickup/A7K2',
+			end_date: Date.UTC(2026, 10, 20, 18) / 1000,
+			sensitive: true,
+			subtitle: 'Locker 14',
+		},
+	);
+	assert.throws(
+		() => activity('code', { codeCode: '1', codeSensitive: 'yes' }),
+		/Sensitive takes true or false/,
+	);
+	for (const key of ['state', 'progress', 'start_date', 'live_progress', 'url']) {
+		assert.equal(fieldKeys('code').includes(key), false, key);
+	}
+	for (const key of ['state', 'progress']) {
+		assert.equal(fieldKeys('queue').includes(key), false, key);
+	}
+	assert.equal(fieldKeys('queue').includes('url'), true);
+});
+
+test('a queue sends every row with its status, progress and value, and its options', async () => {
+	assert.deepEqual(
+		await requestFor(operation('activity', 'update'), {
+			template: 'queue',
+			contentFields: {
+				queueRows: {
+					item: [
+						{ label: 'ubuntu.iso', status: 'active', progress: '0.4', value: '12 MB/s' },
+						{ label: 'debian.iso', status: 'pending', progress: '', value: '' },
+						{ label: 'arch.iso', status: 'failed', progress: 0, value: '' },
+						{ label: 'fedora.iso', status: 'done', progress: ' ', value: '2.1 GB' },
+					],
+				},
+				queueRowProgress: 'ring',
+				queueOrder: 'status',
+				queueAutoEnd: false,
+				queueUrl: 'https://example.com/downloads',
+			},
+		}),
+		{
+			body: {
+				content: {
+					template: 'queue',
+					rows: [
+						{ label: 'ubuntu.iso', status: 'active', progress: 0.4, value: '12 MB/s' },
+						{ label: 'debian.iso', status: 'pending' },
+						{ label: 'arch.iso', status: 'failed', progress: 0 },
+						{ label: 'fedora.iso', status: 'done', value: '2.1 GB' },
+					],
+					row_progress: 'ring',
+					order: 'status',
+					auto_end: false,
+					url: 'https://example.com/downloads',
+				},
+			},
+			headers: mergePatch,
+		},
+	);
+	assert.throws(
+		() => activity('queue', { queueRows: { item: [{ label: 'a', progress: 'half' }] } }),
+		/Progress takes a number, got "half"/,
+	);
+	assert.equal(activity('queue', { queueRows: { item: [{ label: 'a' }] } }).auto_end, undefined);
+});
+
+test('a queue row offers Status with a blank first and Progress as a text box', () => {
+	const values = description.properties.find(({ name }) => name === 'queueRows').options[0].values;
+	const field = (name) => values.find((value) => value.name === name);
+	assert.deepEqual(
+		field('status').options.map(({ value }) => value),
+		['', 'active', 'pending', 'done', 'failed'],
+	);
+	assert.equal(field('status').default, '');
+	assert.equal(field('progress').type, 'string');
+	assert.equal(field('progress').default, '');
+	for (const operationValue of ['start', 'update']) {
+		const options = (name) =>
+			contentFields('activity', operationValue)
+				.find((option) => option.name === name)
+				.options.map(({ value }) => value);
+		assert.deepEqual(options('queueRowProgress'), ['bar', 'ring']);
+		assert.deepEqual(options('queueOrder'), ['sender', 'status']);
+	}
+});
+
+test('gauge thresholds go out as value, label and color, on the gauge only', () => {
+	assert.deepEqual(
+		activity('gauge', {
+			gaugeValue: 19.5,
+			gaugeMinValue: 10,
+			gaugeMaxValue: 30,
+			gaugeThresholds: {
+				item: [
+					{ value: 21, label: 'Target', color: '' },
+					{ value: 0, label: '', color: 'red' },
+				],
+			},
+		}).thresholds,
+		[
+			{ value: 21, label: 'Target' },
+			{ value: 0, color: 'red' },
+		],
+	);
+	assert.deepEqual(templatesWith(activityTemplates, 'thresholds'), ['gauge']);
+	assert.throws(
+		() => activity('gauge', { gaugeThresholds: { item: [{ value: 'warm' }] } }),
+		/Value takes a number, got "warm"/,
+	);
+});
+
+test('Segments is on progress and gauge only, and sent only when added', () => {
+	assert.deepEqual(templatesWith(widgetTemplates, 'segments'), ['gauge', 'progress']);
+	assert.deepEqual(widget('progress', { progressValue: 0.5, progressSegments: 5 }), {
+		template: 'progress',
+		value: 0.5,
+		segments: 5,
+	});
+	assert.deepEqual(
+		widget('gauge', { gaugeValue: 1, gaugeMinValue: 0, gaugeMaxValue: 2, gaugeSegments: '3' }),
+		{ template: 'gauge', value: 1, min_value: 0, max_value: 2, segments: 3 },
+	);
+	assert.equal(widget('progress', { progressValue: 0.5 }).segments, undefined);
+	// a count picked under Progress is never read for another template
+	assert.deepEqual(widget('value', { progressSegments: 5 }), { template: 'value' });
+	for (const name of ['progressSegments', 'gaugeSegments']) {
+		const field = contentFields('widget', 'create').find((option) => option.name === name);
+		assert.deepEqual(field.typeOptions, { minValue: 2, maxValue: 10 });
+		assert.equal(field.default, 4);
+	}
+});
+
+test('a status widget sends its checks in order next to its label and severity', async () => {
+	assert.deepEqual(
+		(
+			await requestFor(operation('widget', 'create'), {
+				slug: 'rack',
+				name: 'Rack',
+				template: 'status',
+				contentFields: {
+					statusLabel: 'Backups late',
+					statusSeverity: 'warning',
+					statusChecks: {
+						item: [
+							{ label: 'Disks', severity: 'success' },
+							{ label: 'Backups', severity: 'warning' },
+							{ label: 'UPS', severity: 'info' },
+						],
+					},
+				},
+			})
+		).body.content,
+		{
+			template: 'status',
+			label: 'Backups late',
+			severity: 'warning',
+			checks: [
+				{ label: 'Disks', severity: 'success' },
+				{ label: 'Backups', severity: 'warning' },
+				{ label: 'UPS', severity: 'info' },
+			],
+		},
+	);
+	assert.deepEqual(templatesWith(widgetTemplates, 'checks'), ['status']);
+	const check = contentFields('widget', 'update').find(({ name }) => name === 'statusChecks')
+		.options[0].values;
+	assert.deepEqual(
+		check.find(({ name }) => name === 'severity').options.map(({ value }) => value),
+		['info', 'success', 'warning', 'critical'],
+	);
+});
+
+test('a stat row sends progress only when filled in, and a saved row gains none', () => {
+	assert.deepEqual(
+		widget('stat_list', {
+			statListStatRows: {
+				item: [
+					{ label: 'Disk', value: '75%', unit: '', progress: '0.75' },
+					{ label: 'Up', value: '99', unit: '', progress: '' },
+					{ label: 'Idle', value: '0%', unit: '', progress: 0 },
+				],
+			},
+		}).stat_rows,
+		[
+			{ label: 'Disk', value: '75%', progress: 0.75 },
+			{ label: 'Up', value: '99' },
+			{ label: 'Idle', value: '0%', progress: 0 },
+		],
+	);
+	assert.throws(
+		() =>
+			widget('stat_list', {
+				statListStatRows: { item: [{ label: 'Disk', value: '75%', progress: '75%' }] },
+			}),
+		/Progress takes a number, got "75%"/,
+	);
+
+	// n8n fills every sub-field of a stored row with its default, so a row saved before Progress
+	// existed must not come back with a bar at 0
+	const parameters = {
+		resource: 'widget',
+		operation: 'create',
+		slug: 'a',
+		name: 'A',
+		template: 'stat_list',
+		statListStatRows: { item: [{ label: 'Up', value: '99' }] },
+	};
+	const node = {
+		id: '1',
+		name: 'PushWard',
+		type: 'n8n-nodes-pushward.pushWard',
+		typeVersion: 1,
+		position: [0, 0],
+		parameters,
+	};
+	const resolved = NodeHelpers.getNodeParameters(
+		description.properties,
+		parameters,
+		true,
+		false,
+		node,
+		description,
+	);
+	assert.deepEqual(resolved.statListStatRows.item, [
+		{ label: 'Up', value: '99', unit: '', progress: '' },
+	]);
+	assert.deepEqual(widget('stat_list', resolved).stat_rows, [{ label: 'Up', value: '99' }]);
 });

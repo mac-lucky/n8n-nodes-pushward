@@ -96,6 +96,18 @@ const density: ContentField = {
 		'Row spacing of the list. A density set here overrides the Row Density picked in the PushWard app. Update without it keeps the current one, and Extra Content {"density": null} clears it. Clear it (and density_by_size) in the same update that moves the widget to another template, or the update is refused.',
 };
 
+const onlyHere = (key: string) =>
+	`Clear it with Extra Content {"${key}": null} in the same update that moves the widget to another template, or the update is refused.`;
+
+const segments = (description: string): ContentField => ({
+	key: 'segments',
+	displayName: 'Segments',
+	type: 'number',
+	typeOptions: { minValue: 2, maxValue: 10 },
+	default: 4,
+	description: `${description}, from 2 to 10. ${onlyHere('segments')}`,
+});
+
 const templates: ContentTemplate[] = [
 	{
 		value: 'battery',
@@ -188,6 +200,7 @@ const templates: ContentTemplate[] = [
 			unit,
 			trend,
 			severity,
+			segments('Parts the ring is cut into instead of its four quarters'),
 		],
 	},
 	{
@@ -228,6 +241,7 @@ const templates: ContentTemplate[] = [
 			},
 			startDate,
 			endDate,
+			segments('Equal pieces the bar is cut into'),
 		],
 	},
 	{
@@ -302,6 +316,15 @@ const templates: ContentTemplate[] = [
 						type: 'string',
 						description: 'Unit shown after the value, up to 16 characters',
 					},
+					{
+						key: 'progress',
+						displayName: 'Progress',
+						type: 'number',
+						blankable: true,
+						placeholder: 'e.g. 0.75',
+						description:
+							'Fraction from 0 to 1 drawn as a bar under the row. Value stays the text shown, so put the percentage there yourself.',
+					},
 				],
 			},
 			density,
@@ -312,7 +335,27 @@ const templates: ContentTemplate[] = [
 		value: 'status',
 		name: 'Status',
 		description: 'Single status with a severity',
-		fields: [severity],
+		fields: [
+			severity,
+			{
+				key: 'checks',
+				displayName: 'Checks',
+				type: 'rows',
+				item: 'Check',
+				description: `Checks drawn as one mark each, up to 20, in the order given. Older apps ignore them, so still send Label and the worst Severity, and set Stale After so a source that stops reporting shows as stale. ${onlyHere('checks')}`,
+				fields: [
+					{
+						key: 'label',
+						displayName: 'Label',
+						type: 'string',
+						required: true,
+						description:
+							'What the check is, up to 32 characters. Not drawn on the mark: screen readers and the app detail screen read it.',
+					},
+					{ ...severity, required: true, description: 'State of the check' },
+				],
+			},
+		],
 	},
 	{
 		value: 'trend',

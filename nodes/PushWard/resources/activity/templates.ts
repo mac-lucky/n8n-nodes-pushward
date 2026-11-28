@@ -31,6 +31,16 @@ const duration: ContentField = {
 		'Whole seconds or a duration such as 90s, 5m or 1h30m. End Date wins when both are set.',
 };
 
+const autoEnd = (description: string): ContentField => ({
+	key: 'auto_end',
+	displayName: 'Auto End',
+	type: 'boolean',
+	default: true,
+	description,
+});
+
+const newApps = 'Needs iOS 1.34.0 or Android 1.8.0; older apps show a generic card.';
+
 const series = (description: string): ContentField => ({
 	key: 'name',
 	displayName: 'Series',
@@ -241,13 +251,43 @@ const templates: ContentTemplate[] = [
 					},
 				],
 			},
+			autoEnd(
+				'Whether the activity ends a few seconds after every item is checked. Off keeps the finished list on the card until the End operation ends it.',
+			),
+		],
+	},
+	{
+		value: 'code',
+		name: 'Code',
+		description: 'One-line code to type or show, with an optional QR code',
+		fields: [
 			{
-				key: 'auto_end',
-				displayName: 'Auto End',
-				type: 'boolean',
-				default: true,
+				key: 'code',
+				displayName: 'Code',
+				type: 'string',
+				required: true,
+				description: `The code, up to 16 characters on one line, spaces and dashes as sent. ${newApps}`,
+			},
+			{
+				key: 'qr',
+				displayName: 'QR',
+				type: 'string',
 				description:
-					'Whether the activity ends a few seconds after every item is checked. Off keeps the finished list on the card until the End operation ends it.',
+					'Text drawn as a QR code beside the code on the iPhone Lock Screen, up to 84 bytes. Android shows it in the app.',
+			},
+			{
+				key: 'end_date',
+				displayName: 'End Date',
+				type: 'dateTime',
+				description:
+					'When the code stops being valid. The card counts down to it and PushWard ends the activity then.',
+			},
+			{
+				key: 'sensitive',
+				displayName: 'Sensitive',
+				type: 'boolean',
+				description:
+					'Whether the code stays off the locked Lock Screen, the watch, the Android chip and every alert. Alerts and older apps then show the Subtitle, else the activity name.',
 			},
 		],
 	},
@@ -352,6 +392,35 @@ const templates: ContentTemplate[] = [
 				typeOptions: { minValue: 0, maxValue: 10 },
 				description: 'Decimal places shown, from 0 to 10',
 			},
+			{
+				key: 'thresholds',
+				displayName: 'Thresholds',
+				type: 'rows',
+				item: 'Threshold',
+				description:
+					'Marks on the scale, up to 4. A single one between Min Value and Max Value is the target, shown next to the value, so leave it out of Status Text. Two or more are zone marks. Marks outside the scale are not drawn.',
+				fields: [
+					{
+						key: 'value',
+						displayName: 'Value',
+						type: 'number',
+						required: true,
+						description: 'Where the mark sits on the scale',
+					},
+					{
+						key: 'label',
+						displayName: 'Label',
+						type: 'string',
+						description: 'Text of the mark, up to 12 characters',
+					},
+					{
+						key: 'color',
+						displayName: 'Color',
+						type: 'string',
+						description: 'Named color or hex (#RRGGBB or #RRGGBBAA)',
+					},
+				],
+			},
 		],
 	},
 	{
@@ -449,6 +518,72 @@ const templates: ContentTemplate[] = [
 				description: 'Total length in seconds, up to 7 days. Leave out for live streams.',
 			},
 			imageUrl,
+		],
+	},
+	{
+		value: 'queue',
+		name: 'Queue',
+		description: 'Rows that each carry a status and progress, such as downloads or CI jobs',
+		fields: [
+			{
+				key: 'rows',
+				displayName: 'Rows',
+				type: 'rows',
+				item: 'Row',
+				required: true,
+				description: `Rows of the queue, from 1 to 8. Update replaces the whole list. ${newApps}`,
+				fields: [
+					{
+						key: 'label',
+						displayName: 'Label',
+						type: 'string',
+						required: true,
+						description: 'Row text, up to 40 characters',
+					},
+					{
+						key: 'status',
+						displayName: 'Status',
+						type: 'options',
+						options: ['active', 'pending', 'done', 'failed'],
+						description:
+							'None counts as Active. A failed row never counts as done and turns the counter red.',
+					},
+					{
+						key: 'progress',
+						displayName: 'Progress',
+						type: 'number',
+						blankable: true,
+						placeholder: 'e.g. 0.4',
+						description: 'Progress of the row from 0 to 1, drawn on active and failed rows',
+					},
+					{
+						key: 'value',
+						displayName: 'Value',
+						type: 'string',
+						description:
+							'Short text at the end of the row, such as a speed or a size, up to 16 characters',
+					},
+				],
+			},
+			{
+				key: 'row_progress',
+				displayName: 'Row Progress',
+				type: 'options',
+				options: ['bar', 'ring'],
+				description:
+					'How the Lock Screen draws the progress of a row: a bar under it (3 rows fit) or a ring beside it (4 rows)',
+			},
+			{
+				key: 'order',
+				displayName: 'Order',
+				type: 'options',
+				options: ['sender', 'status'],
+				description:
+					'Sender keeps the order of Rows. Status puts failed rows first, then active, pending and done.',
+			},
+			autoEnd(
+				'Whether the activity ends a few seconds after every row is done. Off keeps the finished queue on the card until the End operation ends it.',
+			),
 		],
 	},
 	{
@@ -578,8 +713,14 @@ const activityCommon: ContentField[] = [
 	},
 ];
 
-// The API refuses url on an approval card or a checklist, and writes a checklist's state from its ticks.
-const dropped: Record<string, string[]> = { approval: ['url'], checklist: ['url', 'state'] };
+// The API refuses url on an approval, checklist or code card, and writes the state of a
+// checklist, a code card and a queue itself.
+const dropped: Record<string, string[]> = {
+	approval: ['url'],
+	checklist: ['url', 'state'],
+	code: ['url', 'state'],
+	queue: ['state'],
+};
 const commonFor = (template: string) =>
 	activityCommon.filter(({ key }) => !dropped[template]?.includes(key));
 

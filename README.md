@@ -20,9 +20,15 @@ The package adds two nodes, PushWard and PushWard Trigger.
 
 Start creates the activity when it doesn't exist yet and sets it ongoing. Pick a template and the fields follow it; Extra Content takes JSON for anything the form doesn't have.
 
-Live Activity templates: Alert, Approval, Board, Checklist, Countdown, Gauge, Generic, Log, Media, Steps, Timeline. Widget templates: Battery, Countdown, Flow, Gauge, Heatmap, Progress, Schedule, Stat List, Status, Trend, Value.
+Live Activity templates: Alert, Approval, Board, Checklist, Code, Countdown, Gauge, Generic, Log, Media, Queue, Steps, Timeline. Widget templates: Battery, Countdown, Flow, Gauge, Heatmap, Progress, Schedule, Stat List, Status, Trend, Value.
 
 A Checklist item's Checked starts on None, which leaves it out of the request: on Update the item keeps whatever was ticked on the phone, and a new item starts unchecked. Get returns the ticks, and once every item is ticked PushWard ends the activity, unless Auto End is off. Heatmap Cells takes one number per day, oldest first; an empty entry or `null` is a day with no data. A list that ends in a comma is refused, because the node cannot tell a typo from a joined list whose newest day is empty: write `null` for that day, or pass the array itself (`{{ $json.cells }}` rather than `{{ $json.cells.join(",") }}`), which keeps its nulls.
+
+Code and Queue need PushWard 1.34.0 on iOS or 1.8.0 on Android. Older apps draw them as a generic card, with the status line PushWard writes for them: the code, or "3 of 7" for a queue. That's why the form has no Status Text for either. A Code card has no buttons, counts down to End Date, and PushWard ends it there without another call. Sensitive keeps the code off the locked Lock Screen, the watch and every alert; alerts and older apps show the Subtitle instead, or the activity name. Queue Rows behaves like Checklist Items: Update replaces the whole list, and once every row is done the activity ends unless Auto End is off. A failed row never counts as done.
+
+Gauge takes up to 4 Thresholds. A single one inside the scale is the target and shows next to the value, so don't repeat it in Status Text. Two or more are drawn as zone marks only.
+
+On widgets, Segments cuts a Progress bar or a Gauge ring into 2 to 10 parts. Status takes up to 20 Checks, one mark each, in the order you give them. Apps that predate Checks ignore them, so keep sending a Label and the worst Severity. A Stat List row's Progress (0 to 1) draws a bar under it, but Value is still the text shown, so put the percentage there yourself.
 
 Update starts on Keep Current, which leaves the template alone. To change fields, pick the template the item already uses. Picking a different one switches the layout, and a Live Activity then loses the tiles, log lines or history the old one held.
 

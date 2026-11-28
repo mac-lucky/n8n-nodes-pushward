@@ -20,6 +20,8 @@ export interface ContentField {
 	typeOptions?: INodeProperties['typeOptions'];
 	// on a boolean: a true/false dropdown, so a row entry can leave it out
 	options?: string[];
+	// on a number in rows: a text box, so a row entry can leave it out instead of holding 0
+	blankable?: boolean;
 	// options: values from an older release that saved workflows may hold, sent as their new value
 	renamed?: Record<string, string>;
 	// numberList: an empty entry or null is sent as null; a string ending in a comma is refused
@@ -155,6 +157,7 @@ function property(
 
 // Every entry of a fixed collection stores all its sub-fields, so an optional enum needs a blank.
 function entryProperty(field: ContentField): INodeProperties {
+	if (field.blankable) return property({ ...field, type: 'string' }, field.key);
 	const blankable = field.options && !field.required;
 	return property(
 		blankable
