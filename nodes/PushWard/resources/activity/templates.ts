@@ -287,7 +287,7 @@ const templates: ContentTemplate[] = [
 				displayName: 'Sensitive',
 				type: 'boolean',
 				description:
-					'Whether the code stays off the locked Lock Screen, the watch, the Android chip and every alert. Alerts and older apps then show the Subtitle, else the activity name.',
+					'Whether the code stays off the locked Lock Screen, the watch, the Android chip and every alert. Alerts and older apps then show the Subtitle, else the activity name. Set it on every Start and Update of a private code: a card made anew (after it ended and was removed, or after another template used the slug) starts unhidden.',
 			},
 		],
 	},
