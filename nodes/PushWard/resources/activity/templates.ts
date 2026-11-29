@@ -287,7 +287,7 @@ const templates: ContentTemplate[] = [
 				displayName: 'Sensitive',
 				type: 'boolean',
 				description:
-					'Whether the code stays off the locked Lock Screen, the watch, the Android chip and every alert. Alerts and older apps then show the Subtitle, else the activity name. Set it on every Start and Update of a private code: a card made anew (after it ended and was removed, or after another template used the slug) starts unhidden.',
+					'Whether the code stays off the Lock Screen, the Dynamic Island, the watch, the Android lock screen (the whole card is hidden while the phone is locked) and every alert; the PushWard app and the Mac show it. Alerts and older apps then show the Subtitle, else the activity name. Set it on every Start and Update of a private code: a card made anew (after it ended and was removed, or after another template used the slug) starts unhidden.',
 			},
 		],
 	},
